@@ -1,0 +1,9 @@
+# Snowfall — falling snow over the whole kitty window.
+#
+# There is no animation_start / animation_stop / animation_toggle directive,
+# so this group is always active and keeps animating even when the window is
+# not focused. animation_step sets the frame interval (33 ms ~= 30 fps).
+startgroup
+    animation_step 33
+    shaders snowfall
+endgroup
