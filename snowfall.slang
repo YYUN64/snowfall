@@ -1,7 +1,9 @@
 #language slang 2026
 // Snowfall shader for kitty custom shaders.
 //
-// Procedural six-armed white snowflakes rendered over the terminal background.
+// Procedural six-armed white snowflakes rendered only on the terminal
+// background. Text, the cursor and other foreground content are left
+// untouched, so the flakes always appear behind characters.
 // Every flake lives in a vertical column and falls continuously from the top
 // of the viewport to the bottom, where it wraps back to the top. Flakes never
 // wrap in the middle of a column, so they do not pop in or out mid-air.
@@ -15,16 +17,16 @@
 //   TIME_SCALE     - overall speed multiplier for the falling snow
 //   SNOW_COLOR     - linear RGB colour of the snowflakes
 //   SNOW_INTENSITY - overall snow opacity multiplier
-//   GATE_START     - luminance where the snow starts fading over content
-//   GATE_END       - luminance where the snow is fully hidden
+//   BG_TOLERANCE_START - background-colour distance where snow starts fading
+//   BG_TOLERANCE_END   - background-colour distance where snow is fully hidden
 
 import kitty_custom_shader_types;
 
 static const float TIME_SCALE = 1.0f;
 static const float3 SNOW_COLOR = float3(1.0f, 1.0f, 1.0f);
 static const float SNOW_INTENSITY = 1.0f;
-static const float GATE_START = 0.12f;
-static const float GATE_END = 0.55f;
+static const float BG_TOLERANCE_START = 0.001f;
+static const float BG_TOLERANCE_END = 0.010f;
 
 float2
 hash22(float2 p) {
@@ -208,8 +210,13 @@ fragment_main(float4 color, KittyTextures t, KittyCustomShaderData d) {
     snow += snow_layer(px, time, view, 108.0f, 300.0f, 34.0f,
         4.60f, 9.50f, 0.85f, 0.95f, 5.2f, 0.50f, 47.3f, 23.3f);
 
-    float lum = dot(color.rgb, float3(0.2126f, 0.7152f, 0.0722f));
-    float background = 1.0f - smoothstep(GATE_START, GATE_END, lum);
+    // Only draw snow where the pixel still equals the terminal background
+    // colour. Bright and dim glyphs, antialiased glyph edges, cursor blocks and
+    // any application-drawn foreground/background colours are left untouched.
+    float3 bg_diff = abs(color.rgb - d.background.rgb);
+    float diff = max(bg_diff.r, max(bg_diff.g, bg_diff.b));
+    float background = 1.0f - smoothstep(
+        BG_TOLERANCE_START, BG_TOLERANCE_END, diff);
     snow = saturate(snow * background * SNOW_INTENSITY);
 
     float3 result = lerp(color.rgb, SNOW_COLOR, snow);

@@ -4,7 +4,7 @@
 
 - 白色六角雪花：六条主臂、成对侧枝、中心六边形
 - 每片雪花独立旋转，下落时带轻微倾斜；只从窗口顶部进入，从底部离开
-- 雪花只在深色背景上完整显示，在文字和亮色内容上淡出，尽量不影响阅读
+- 雪花只绘制在终端背景色上，文字、光标和其他前景内容不会被覆盖
 - 依赖安装支持 `pacman`、`apt`、`dnf`
 - `kitty` 和 `slangc` 作为依赖处理：已存在时安装不会重装、卸载不会删除；缺失时安装并记录，卸载时只删除本脚本安装的包
 
@@ -94,14 +94,17 @@ kitty 如果正在运行且开启了 `auto_reload_config`，会自动重载配�
 ## 自定义
 
 - 帧率：修改 `snowfall.pipeline` 中的 `animation_step`（默认 33ms，约 30fps）
-- 颜色、亮度、文字淡出门限：修改 `snowfall.slang` 顶部的
-  `SNOW_COLOR`、`SNOW_INTENSITY`、`GATE_START`、`GATE_END`
+- 颜色、强度、背景匹配阈值：修改 `snowfall.slang` 顶部的
+  `SNOW_COLOR`、`SNOW_INTENSITY`、`BG_TOLERANCE_START`、`BG_TOLERANCE_END`
 - 雪花大小、密度、下落速度：修改 `snowfall.slang` 中三次
   `snow_layer(...)` 调用的参数
 - 临时关闭：注释掉 `kitty.conf` 中的 `custom_shaders snowfall`
 
 ## 已知限制
 
-kitty 的自定义 shader 只提供整个 kitty 进程的全局时钟，没有“窗口刚打开”
+- 雪花是在 kitty 最终画面上做后处理合成，只能按终端背景色判断空白区域；
+  程序自己绘制了非终端背景色或背景图片的区域，雪花会被该内容遮住。
+  这是由 kitty 自定义 shader 只提供末端合成插槽决定的。
+- kitty 的自定义 shader 只提供整个 kitty 进程的全局时钟，没有“窗口刚打开”
 的时间点，所以无法做到每次打开窗口都把雪花重置到顶部重新下落。当前实现
 保证雪花只从窗口顶部进入、从底部离开，不会在屏幕中间突然出现或消失。
